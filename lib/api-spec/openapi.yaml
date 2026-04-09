@@ -1,0 +1,422 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: Studio Log API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: entries
+    description: Journal entry operations
+  - name: insights
+    description: Insights and analytics
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /entries:
+    get:
+      operationId: listEntries
+      tags: [entries]
+      summary: List all entries for the current user
+      parameters:
+        - name: projectType
+          in: query
+          schema:
+            type: string
+          description: Filter by project type (personal, project, client)
+        - name: feeling
+          in: query
+          schema:
+            type: string
+          description: Filter by feeling/mood
+        - name: material
+          in: query
+          schema:
+            type: string
+          description: Filter by material/tag
+        - name: groupBy
+          in: query
+          schema:
+            type: string
+          description: Group by field (projectType, feeling, material, duration)
+      responses:
+        "200":
+          description: List of entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Entry"
+        "401":
+          description: Unauthorized
+    post:
+      operationId: createEntry
+      tags: [entries]
+      summary: Create a new journal entry
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateEntryBody"
+      responses:
+        "201":
+          description: Created entry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Entry"
+        "400":
+          description: Bad request
+        "401":
+          description: Unauthorized
+
+  /entries/{id}:
+    get:
+      operationId: getEntry
+      tags: [entries]
+      summary: Get a single entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Entry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Entry"
+        "404":
+          description: Not found
+        "401":
+          description: Unauthorized
+    patch:
+      operationId: updateEntry
+      tags: [entries]
+      summary: Update an entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateEntryBody"
+      responses:
+        "200":
+          description: Updated entry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Entry"
+        "404":
+          description: Not found
+        "401":
+          description: Unauthorized
+    delete:
+      operationId: deleteEntry
+      tags: [entries]
+      summary: Delete an entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+        "401":
+          description: Unauthorized
+
+  /insights/summary:
+    get:
+      operationId: getInsightsSummary
+      tags: [insights]
+      summary: Get summary statistics for the current user
+      parameters:
+        - name: period
+          in: query
+          schema:
+            type: string
+          description: week or month
+      responses:
+        "200":
+          description: Summary statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InsightsSummary"
+        "401":
+          description: Unauthorized
+
+  /insights/by-project-type:
+    get:
+      operationId: getInsightsByProjectType
+      tags: [insights]
+      summary: Get entry counts grouped by project type
+      parameters:
+        - name: period
+          in: query
+          schema:
+            type: string
+          description: week or month
+      responses:
+        "200":
+          description: Grouped by project type
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GroupedCount"
+        "401":
+          description: Unauthorized
+
+  /insights/by-feeling:
+    get:
+      operationId: getInsightsByFeeling
+      tags: [insights]
+      summary: Get entry counts grouped by feeling/mood
+      parameters:
+        - name: period
+          in: query
+          schema:
+            type: string
+          description: week or month
+      responses:
+        "200":
+          description: Grouped by feeling
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GroupedCount"
+        "401":
+          description: Unauthorized
+
+  /insights/by-material:
+    get:
+      operationId: getInsightsByMaterial
+      tags: [insights]
+      summary: Get entry counts grouped by material/tag
+      parameters:
+        - name: period
+          in: query
+          schema:
+            type: string
+          description: week or month
+      responses:
+        "200":
+          description: Grouped by material
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GroupedCount"
+        "401":
+          description: Unauthorized
+
+  /insights/duration-over-time:
+    get:
+      operationId: getInsightsDurationOverTime
+      tags: [insights]
+      summary: Get total duration logged per day/week for charts
+      parameters:
+        - name: period
+          in: query
+          schema:
+            type: string
+          description: week or month
+      responses:
+        "200":
+          description: Duration over time data
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DurationDataPoint"
+        "401":
+          description: Unauthorized
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    Entry:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: string
+        projectType:
+          type: string
+          description: personal, project, or client
+        title:
+          type: ["string", "null"]
+        workDescription:
+          type: string
+        durationMinutes:
+          type: integer
+        date:
+          type: string
+          format: date
+        feeling:
+          type: string
+        materials:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - userId
+        - projectType
+        - workDescription
+        - durationMinutes
+        - date
+        - feeling
+        - materials
+        - createdAt
+        - updatedAt
+
+    CreateEntryBody:
+      type: object
+      properties:
+        projectType:
+          type: string
+        title:
+          type: ["string", "null"]
+        workDescription:
+          type: string
+        durationMinutes:
+          type: integer
+        date:
+          type: string
+          format: date
+        feeling:
+          type: string
+        materials:
+          type: array
+          items:
+            type: string
+      required:
+        - projectType
+        - workDescription
+        - durationMinutes
+        - date
+        - feeling
+        - materials
+
+    UpdateEntryBody:
+      type: object
+      properties:
+        projectType:
+          type: string
+        title:
+          type: ["string", "null"]
+        workDescription:
+          type: string
+        durationMinutes:
+          type: integer
+        date:
+          type: string
+          format: date
+        feeling:
+          type: string
+        materials:
+          type: array
+          items:
+            type: string
+
+    InsightsSummary:
+      type: object
+      properties:
+        totalEntries:
+          type: integer
+        totalMinutes:
+          type: integer
+        avgMinutesPerSession:
+          type: number
+        mostCommonFeeling:
+          type: ["string", "null"]
+        mostUsedMaterial:
+          type: ["string", "null"]
+        mostActiveProjectType:
+          type: ["string", "null"]
+      required:
+        - totalEntries
+        - totalMinutes
+        - avgMinutesPerSession
+        - mostCommonFeeling
+        - mostUsedMaterial
+        - mostActiveProjectType
+
+    GroupedCount:
+      type: object
+      properties:
+        label:
+          type: string
+        count:
+          type: integer
+        totalMinutes:
+          type: integer
+      required:
+        - label
+        - count
+        - totalMinutes
+
+    DurationDataPoint:
+      type: object
+      properties:
+        date:
+          type: string
+        totalMinutes:
+          type: integer
+        entryCount:
+          type: integer
+      required:
+        - date
+        - totalMinutes
+        - entryCount
